@@ -1,0 +1,40 @@
+# The HIP/hipBLAS shim (AMD GPUs) as a static archive, the twin of //cuda:rtcuda with the same 51 C entry
+# points. Selected by `--config=hip` (see .bazelrc), which makes //cuda:rtcuda point here.
+# hipcc runs outside the sandbox so that it can see the ROCm installation.
+
+load("@rules_cc//cc:cc_import.bzl", "cc_import")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+config_setting(
+    name = "amd",
+    define_values = {"gpu": "hip"},
+    visibility = ["//visibility:public"],
+)
+
+genrule(
+    name = "rtcuda_archive_build",
+    srcs = ["rtcuda.hip", "//cuda:rtcuda.h"],
+    outs = ["librtcuda.a"],
+    cmd = "/opt/rocm/bin/hipcc -O3 -std=c++17 --offload-arch=gfx1151 -fPIC -Wno-unused-value -c $(location rtcuda.hip) -o $(@D)/rtcuda.o && ar rcs $@ $(@D)/rtcuda.o",
+    tags = ["no-sandbox", "no-remote"],
+)
+
+cc_import(
+    name = "rtcuda_archive",
+    alwayslink = True,
+    static_library = ":librtcuda.a",
+)
+
+cc_library(
+    name = "rtcuda",
+    linkopts = [
+        "-L/opt/rocm/lib",
+        "-Wl,-rpath,/opt/rocm/lib",
+        "-lhipblas",
+        "-lamdhip64",
+        "-lstdc++",
+        "-Wl,-u,atexit",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":rtcuda_archive"],
+)

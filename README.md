@@ -418,6 +418,13 @@ MNIST IDX folder or the text file as their first argument and `--compile` for th
 Rattle compiles only to x86-64 Linux, so you need a Linux machine with an NVIDIA GPU (the shim is
 built for `sm_90`; change `-arch` in `cuda/BUILD.bazel` for other GPUs).
 
+**AMD GPUs (ROCm).** `hip/rtcuda.hip` is a HIP/hipBLAS port of the shim with the same 51 C entry points, so
+the Rattle code and its proofs are unchanged. It is tested on a Ryzen AI Max+ 395 (Radeon 8060S, `gfx1151`)
+with ROCm 10.2: `hip/build.sh test` passes all of `cuda/shim_test.c`. Build with
+`RT_BAZEL_FLAGS=--config=hip scripts/host_build.sh` (change `--offload-arch` in `hip/BUILD.bazel` for other
+AMD GPUs). hipBLAS has no TF32 mode, so the TF32 switch is a no-op there. On Arch, if Bazel fails on
+`local_jdk`, add `build --repo_env=JAVA_HOME=/usr/lib/jvm/java-17-openjdk` to `user.bazelrc`.
+
 1. Clone [anthropics/rattle](https://github.com/anthropics/rattle) **next to this folder** as
    `../rattle` and bootstrap its compiler (`cd rattle/rattle && ./bootstrap.sh`; a few hours).
    `MODULE.bazel` refers to it as `../rattle/rattle`. This repository was built and proved against

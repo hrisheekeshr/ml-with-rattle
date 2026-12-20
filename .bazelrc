@@ -7,3 +7,5 @@ test --test_output=errors
 test --test_timeout=600,1800,10800,10800
 # Machine-specific settings (output root, job count) go in user.bazelrc, which is not checked in.
 try-import %workspace%/user.bazelrc
+# AMD GPUs (ROCm + hipBLAS): RT_BAZEL_FLAGS=--config=hip scripts/host_build.sh
+build:hip --define=gpu=hip

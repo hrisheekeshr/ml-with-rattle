@@ -22,7 +22,7 @@ cc_import(
 )
 
 cc_library(
-    name = "rtcuda",
+    name = "rtcuda_nvidia",
     linkopts = [
         "-L/usr/local/cuda/lib64",
         "-Wl,-rpath,/usr/local/cuda/lib64",
@@ -33,6 +33,15 @@ cc_library(
         # linked after -lc, so the symbol has to be marked undefined up front for the linker to pull it in.
         "-Wl,-u,atexit",
     ],
-    visibility = ["//visibility:public"],
     deps = [":rtcuda_archive"],
+)
+
+# What the crates link: the CUDA shim by default, the HIP shim (//hip:rtcuda) under --config=hip.
+alias(
+    name = "rtcuda",
+    actual = select({
+        "//hip:amd": "//hip:rtcuda",
+        "//conditions:default": ":rtcuda_nvidia",
+    }),
+    visibility = ["//visibility:public"],
 )
